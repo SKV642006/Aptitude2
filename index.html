@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gamified Aptitude Quiz Trainer</title>
+    <style>
+        /* CSS for a mobile-first, clean UI */
+        :root {
+            --primary-color: #6a1b9a;
+            --secondary-color: #e0e0e0;
+            --correct-color: #4caf50;
+            --incorrect-color: #f44336;
+            --bg-color: #f5f5f5;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        header h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        #game-screen {
+            display: none;
+        }
+
+        #start-screen, #end-screen {
+            text-align: center;
+        }
+
+        .mode-selection button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 1.2em;
+            color: white;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.3s;
+        }
+        .mode-selection button:hover {
+            background-color: #5d168a;
+            transform: translateY(-2px);
+        }
+
+        #quiz-progress {
+            width: 100%;
+            height: 10px;
+            background-color: var(--secondary-color);
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            transition: width 0.4s ease;
+        }
+        
+        #question-area {
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        #question {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .option {
+            background-color: var(--secondary-color);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: background-color 0.2s, transform 0.2s;
+            text-align: left;
+        }
+        .option:hover {
+            background-color: #d1d1d1;
+            transform: translateY(-2px);
+        }
+        .option.correct {
+            background-color: var(--correct-color);
+            color: white;
+        }
+        .option.incorrect {
+            background-color: var(--incorrect-color);
+            color: white;
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .action-buttons button {
+            flex: 1;
+            padding: 10px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #hint-btn {
+            background-color: #ff9800;
+            color: white;
+        }
+        #next-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        #explanation-area {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+            line-height: 1.6;
+        }
+        #explanation-area h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+        }
+
+        #scoreboard {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        /* End-of-quiz summary styling */
+        #summary-details {
+            text-align: left;
+            margin-top: 20px;
+            line-height: 1.8;
+        }
+        #summary-details h3 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+        #summary-details p {
+            margin: 5px 0;
+        }
+        #restart-btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 1.2em;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        #timer-display {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #d32f2f;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        /* Level-up notification */
+        #level-up-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--primary-color);
+            color: white;
+            padding: 25px 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            pointer-events: none;
+            text-align: center;
+        }
+        #level-up-notification.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Gamified Aptitude Quiz</h1>
+        </header>
+
+        <div id="start-screen">
+            <p>Welcome, master your skills with a fun quiz!</p>
+            <div class="mode-selection">
+                <button id="practice-mode-btn">Practice Mode</button>
+                <button id="challenge-mode-btn">Challenge Mode</button>
+            </div>
+            <p id="player-status"></p>
+        </div>
+
+        <div id="game-screen">
+            <div id="quiz-progress">
+                <div id="progress-bar"></div>
+            </div>
+            <div id="timer-display"></div>
+            <div id="question-area">
+                <p id="question"></p>
+                <div class="options-list" id="options-container"></div>
+            </div>
+            <div id="explanation-area">
+                <h3>Explanation:</h3>
+                <p id="explanation-text"></p>
+            </div>
+            <div class="action-buttons">
+                <button id="hint-btn">Hint (-5 Points)</button>
+                <button id="next-btn" style="display: none;">Next Question</button>
+            </div>
+            <div id="scoreboard">
+                Score: <span id="score-display">0</span> | Level: <span id="level-display">1</span>
+            </div>
+        </div>
+
+        <div id="end-screen" style="display: none;">
+            <h2>Quiz Complete!</h2>
+            <div id="summary-details"></div>
+            <button id="restart-btn">Restart Quiz</button>
+        </div>
+    </div>
+
+    <div id="level-up-notification">
+        <h2>LEVEL UP!</h2>
+        <p>You reached a new level!</p>
+    </div>
+
+    <audio id="correct-audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" preload="auto"></audio>
+    <audio id="incorrect-audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" preload="auto"></audio>
+
+    <script>
+        // JavaScript for the quiz logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const quizData = [
+                {
+                    category: "Quantitative",
+                    question: "If a train travels at 60 km/h and covers a distance of 300 km, how long does it take?",
+                    options: ["4 hours", "5 hours", "6 hours", "7 hours"],
+                    answer: "5 hours",
+                    explanation: "Time = Distance / Speed. Time = 300 km / 60 km/h = 5 hours.",
+                    hints: ["The formula is Time = Distance / Speed.", "Divide the total distance by the speed."]
+                },
+                {
+                    category: "Logical Reasoning",
+                    question: "Find the next number in the series: 2, 4, 8, 16, ...",
+                    options: ["20", "24", "32", "36"],
+                    answer: "32",
+                    explanation: "Each number is double the previous number. 16 * 2 = 32.",
+                    hints: ["Look for a multiplication pattern.", "The pattern is a power of 2."]
+                },
+                {
+                    category: "Verbal",
+                    question: "Choose the word that is a synonym for 'Abundant'.",
+                    options: ["Scarce", "Plentiful", "Rare", "Empty"],
+                    answer: "Plentiful",
+                    explanation: "Abundant means a large quantity of something. Plentiful has the same meaning.",
+                    hints: ["What does it mean to have a lot of something?", "Think of a word like 'full' or 'overflowing'."]
+                },
+                {
+                    category: "Puzzles",
+                    question: "I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?",
+                    options: ["A globe", "A map", "A book", "A painting"],
+                    answer: "A map",
+                    explanation: "A map is a representation of an area that can show cities, mountains, and bodies of water without the actual things.",
+                    hints: ["It's a representation of the world.", "You can hold it in your hand."]
+                }
+            ];
+
+            const startScreen = document.getElementById('start-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const endScreen = document.getElementById('end-screen');
+            const questionEl = document.getElementById('question');
+            const optionsContainer = document.getElementById('options-container');
+            const hintBtn = document.getElementById('hint-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const explanationArea = document.getElementById('explanation-area');
+            const explanationText = document.getElementById('explanation-text');
+            const scoreDisplay = document.getElementById('score-display');
+            const levelDisplay = document.getElementById('level-display');
+            const progressbar = document.getElementById('progress-bar');
+            const timerDisplay = document.getElementById('timer-display');
+            const summaryDetails = document.getElementById('summary-details');
+            const levelUpNotif = document.getElementById('level-up-notification');
+            const correctAudio = document.getElementById('correct-audio');
+            const incorrectAudio = document.getElementById('incorrect-audio');
+            
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let level = 1;
+            let currentMode = '';
+            let timer = 0;
+            let timerInterval;
+            let answered = false;
+            let hintLevel = 0;
+
+            const POINTS_PER_CORRECT = 100;
+            const PENALTY_PER_INCORRECT = 50;
+            const HINT_PENALTY_1 = 5;
+            const HINT_PENALTY_2 = 10;
+            const TIMER_DURATION = 30; // seconds
+            const LEVEL_THRESHOLDS = [500, 1500, 3000, 5000];
+
+            function loadPlayerProgress() {
+                score = parseInt(localStorage.getItem('quizScore')) || 0;
+                level = parseInt(localStorage.getItem('quizLevel')) || 1;
+                scoreDisplay.innerText = score;
+                levelDisplay.innerText = level;
+                document.getElementById('player-status').innerText = `Current Score: ${score} | Level: ${level}`;
+            }
+
+            function savePlayerProgress() {
+                localStorage.setItem('quizScore', score);
+                localStorage.setItem('quizLevel', level);
+            }
+
+            function checkLevelUp() {
+                if (level < LEVEL_THRESHOLDS.length && score >= LEVEL_THRESHOLDS[level - 1]) {
+                    level++;
+                    levelDisplay.innerText = level;
+                    savePlayerProgress();
+                    showLevelUpNotification();
+                }
+            }
+
+            function showLevelUpNotification() {
+                levelUpNotif.classList.add('show');
+                setTimeout(() => {
+                    levelUpNotif.classList.remove('show');
+                }, 2000);
+            }
+
+            function startTimer() {
+                timer = TIMER_DURATION;
+                timerDisplay.innerText = `Time left: ${timer}s`;
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(() => {
+                    timer--;
+                    timerDisplay.innerText = `Time left: ${timer}s`;
+                    if (timer <= 0) {
+                        clearInterval(timerInterval);
+                        timerDisplay.innerText = "Time's Up!";
+                        processAnswer(null); // Process as incorrect
+                    }
+                }, 1000);
+            }
+
+            function loadQuestion() {
+                answered = false;
+                hintLevel = 0;
+                explanationArea.style.display = 'none';
+                nextBtn.style.display = 'none';
+                hintBtn.style.display = currentMode === 'practice' ? 'block' : 'none';
+                
+                const currentQuestion = quizData[currentQuestionIndex];
+                questionEl.innerText = currentQuestion.question;
+                optionsContainer.innerHTML = '';
+                
+                currentQuestion.options.forEach(option => {
+                    const button = document.createElement('div');
+                    button.innerText = option;
+                    button.classList.add('option');
+                    button.addEventListener('click', () => {
+                        if (!answered) {
+                            processAnswer(option);
+                        }
+                    });
+                    optionsContainer.appendChild(button);
+                });
+
+                if (currentMode === 'challenge') {
+                    startTimer();
+                } else {
+                    timerDisplay.innerText = '';
+                }
+
+                updateProgressBar();
+            }
+
+            function processAnswer(selectedOption) {
+                if (answered) return;
+                answered = true;
+                clearInterval(timerInterval);
+
+                const currentQuestion = quizData[currentQuestionIndex];
+                let pointsEarned = 0;
+
+                const options = optionsContainer.querySelectorAll('.option');
+                options.forEach(option => {
+                    if (option.innerText === currentQuestion.answer) {
+                        option.classList.add('correct');
+                    }
+                    option.style.pointerEvents = 'none'; // Disable clicking
+                });
+                
+                if (selectedOption === currentQuestion.answer) {
+                    pointsEarned = POINTS_PER_CORRECT;
+                    options.forEach(option => {
+                        if (option.innerText === selectedOption) {
+                            option.classList.add('correct');
+                        }
+                    });
+                    correctAudio.play();
+                } else {
+                    pointsEarned = -PENALTY_PER_INCORRECT;
+                    if (selectedOption) {
+                        options.forEach(option => {
+                            if (option.innerText === selectedOption) {
+                                option.classList.add('incorrect');
+                            }
+                        });
+                    }
+                    incorrectAudio.play();
+                }
+
+                // Apply hint penalty if hints were used
+                if (hintLevel > 0) {
+                    pointsEarned -= (hintLevel === 1) ? HINT_PENALTY_1 : HINT_PENALTY_2;
+                }
+
+                // Timer penalty
+                if (currentMode === 'challenge' && timer > 0) {
+                    const timePenalty = Math.max(0, TIMER_DURATION - timer);
+                    pointsEarned -= timePenalty;
+                }
+                
+                score += pointsEarned;
+                scoreDisplay.innerText = score;
+                checkLevelUp();
+                
+                explanationText.innerText = currentQuestion.explanation;
+                explanationArea.style.display = 'block';
+                hintBtn.style.display = 'none';
+                nextBtn.style.display = 'block';
+            }
+
+            function updateProgressBar() {
+                const progress = ((currentQuestionIndex + 1) / quizData.length) * 100;
+                progressbar.style.width = `${progress}%`;
+            }
+
+            function showEndScreen() {
+                gameScreen.style.display = 'none';
+                endScreen.style.display = 'block';
+                
+                summaryDetails.innerHTML = `
+                    <p><strong>Final Score:</strong> ${score}</p>
+                    <p><strong>XP Earned:</strong> ${score - (parseInt(localStorage.getItem('quizScore')) || 0)}</p>
+                    <p><strong>Level Reached:</strong> ${level}</p>
+                    <p><strong>Questions Answered:</strong> ${quizData.length}</p>
+                    <h3>Best Scores</h3>
+                    <p><strong>Best Score (All Time):</strong> ${localStorage.getItem('bestScore') || 0}</p>
+                    <p><strong>Best Score (Challenge):</strong> ${localStorage.getItem('bestChallengeScore') || 0}</p>
+                `;
+                
+                // Update best scores
+                const bestScore = parseInt(localStorage.getItem('bestScore')) || 0;
+                if (score > bestScore) {
+                    localStorage.setItem('bestScore', score);
+                }
+                if (currentMode === 'challenge') {
+                    const bestChallengeScore = parseInt(localStorage.getItem('bestChallengeScore')) || 0;
+                    if (score > bestChallengeScore) {
+                        localStorage.setItem('bestChallengeScore', score);
+                    }
+                }
+                savePlayerProgress();
+            }
+
+            // Event Listeners
+            document.getElementById('practice-mode-btn').addEventListener('click', () => {
+                currentMode = 'practice';
+                startScreen.style.display = 'none';
+                gameScreen.style.display = 'block';
+                currentQuestionIndex = 0;
+                loadQuestion();
+            });
+
+            document.getElementById('challenge-mode-btn').addEventListener('click', () => {
+                currentMode = 'challenge';
+                startScreen.style.display = 'none';
+                gameScreen.style.display = 'block';
+                currentQuestionIndex = 0;
+                loadQuestion();
+            });
+
+            hintBtn.addEventListener('click', () => {
+                if (hintLevel < 2) {
+                    hintLevel++;
+                    const hintText = quizData[currentQuestionIndex].hints[hintLevel - 1];
+                    alert(`Hint ${hintLevel}: ${hintText}`);
+                    // Visually update hint button or score
+                    hintBtn.innerText = `Hint (-${(hintLevel === 1) ? HINT_PENALTY_1 : HINT_PENALTY_2} Points)`;
+                } else {
+                    hintBtn.style.display = 'none';
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    loadQuestion();
+                } else {
+                    showEndScreen();
+                }
+            });
+
+            document.getElementById('restart-btn').addEventListener('click', () => {
+                endScreen.style.display = 'none';
+                startScreen.style.display = 'block';
+                score = 0;
+                scoreDisplay.innerText = score;
+                currentQuestionIndex = 0;
+                loadPlayerProgress();
+            });
+
+            // Initial load
+            loadPlayerProgress();
+        });
+    </script>
+</body>
+</html>
